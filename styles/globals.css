@@ -741,3 +741,6 @@ body {
 .lg-ruhe { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; width: 100%; height: 100%; justify-content: center; background: transparent; border: 0; color: #fff; cursor: pointer; font: inherit; }
 .lg-ruhe span { font-size: 2.2rem; }
 .lg-ruhe small { opacity: 0.75; }
+.bs-suche { position: relative; margin: 0 0 0.75rem; }
+.bs-suche input { width: 100%; padding: 0.65rem 2.2rem 0.65rem 0.85rem; border: 1.5px solid var(--border2, #d5dce8); border-radius: 12px; font-size: 0.9rem; font-family: inherit; background: #fff; }
+.bs-suche-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 1rem; color: #718096; cursor: pointer; padding: 6px 8px; }

@@ -2,8 +2,11 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { ProjektPage, ProjektKarte, ProjektSchrittForm, ProjektModusAdmin, useDokuEntwurf, istProjekt } from '../components/Projekt'
 import TeamErfassung from '../components/ProjektTeam'
+import ArbeitsnachweisButton from '../components/ArbeitsnachweisButton'
+import { filtereBaustellen } from '../lib/baustellenSuche'
 import * as PRJ from '../lib/projekt'
 import * as PRJD from '../lib/projektdaten'
+import { LABELS_B, LABELS_W, UNITS_W } from '../lib/counterLabels'
 
 const IconHome = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
 const IconHardHat = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 18h20v2a1 1 0 01-1 1H3a1 1 0 01-1-1v-2z"/><path d="M12 2a9 9 0 019 9H3a9 9 0 019-9z"/></svg>
@@ -407,9 +410,6 @@ function HomePage({user,allUsers=[],stunden,baustellen,termine,onStunden,onDelet
 }
 
 function BaustellenCounterOverview({baustelleId}) {
-  const LABELS_B = {steckdose:'Steckdose',rahmen1:'1-Fach Rahmen',rahmen2:'2-Fach Rahmen',rahmen3:'3-Fach Rahmen',rahmen4:'4-Fach Rahmen',rahmen5:'5-Fach Rahmen',wechsel:'Aus/Wechselschalter',kontroll:'Kontrollschalter',serien:'Serienschalter',kreuz:'Kreuzschalter',netzwerk:'Netzwerkdose',sat:'Sat-Dose'}
-  const LABELS_W = {m16:'M16 Rohr',m20:'M20 Rohr',m25:'M25 Rohr',m32:'M32 Rohr',m40:'M40 Rohr',m50:'M50 Rohr',kk2030:'Kabelkanal 20×30',kk4040:'Kabelkanal 40×40',kk4060:'Kabelkanal 40×60',ap1:'AP-Steckdose 1-fach',ap2:'AP-Steckdose 2-fach',ap3:'AP-Steckdose 3-fach',k315:'Kabel 3×1,5mm²',k515:'Kabel 5×1,5mm²',k54:'Kabel 5×4mm²',k54nyy:'Kabel 5×4 NYY',k2bus:'2×0,75 Bus',k510:'Kabel 5×10mm²'}
-  const UNITS_W = {m16:'m',m20:'m',m25:'m',m32:'m',m40:'m',m50:'m',kk2030:'m',kk4040:'m',kk4060:'m',ap1:'Stk',ap2:'Stk',ap3:'Stk',k315:'m',k515:'m',k54:'m',k54nyy:'m',k2bus:'m',k510:'m'}
   const [counterData, setCounterData] = useState(null)
   useEffect(()=>{
     if(!baustelleId) return
@@ -456,7 +456,11 @@ function BaustellenPage({baustellen,stunden,isAdmin,isBuero,onRefresh,user,allUs
   const [showVerschieben,setShowVerschieben]=useState(false); const [verschiebeZiel,setVerschiebeZiel]=useState(''); const [verschiebing,setVerschiebing]=useState(false)
   const [form,setForm]=useState({name:'',kunde:'',adresse:'',beschreibung:'',kontakt:'',telefon:'',foto_link:''}); const [saving,setSaving]=useState(false)
   const kannBueroBaustelle=isAdmin||isBuero
-  const list=baustellen.filter(b=>b.status===filter&&(kannBueroBaustelle||b.name!=='Büro'))
+  const [suche,setSuche]=useState('')
+  const sichtbar=baustellen.filter(b=>kannBueroBaustelle||b.name!=='Büro')
+  const list=filtereBaustellen(sichtbar.filter(b=>b.status===filter),suche)
+  const andererStatus=filter==='aktiv'?'abgeschlossen':'aktiv'
+  const trefferAnderer=suche.trim()?filtereBaustellen(sichtbar.filter(b=>b.status===andererStatus),suche).length:0
   // Projekt-Baustellen (Doku-Modus) stehen als angepinnte Karte oben; ihre Details/Verwaltung bleiben über die Karte erreichbar.
   const projektListe=filter==='aktiv'?list.filter(b=>istProjekt(b)):[]
   const normalListe=list.filter(b=>!projektListe.includes(b))
@@ -494,13 +498,18 @@ function BaustellenPage({baustellen,stunden,isAdmin,isBuero,onRefresh,user,allUs
     <div className="page-content">
       <div className="section-header"><span className="section-title">Baustellen</span><button className="btn btn-outline btn-sm" onClick={()=>setShowNew(true)}>+ Neu</button></div>
       <div className="tab-row">{['aktiv','abgeschlossen'].map(f=><button key={f} className={`tab-btn ${filter===f?'active':''}`} onClick={()=>setFilter(f)}>{f==='aktiv'?'Aktiv':'Archiv'}</button>)}</div>
+      <div className="bs-suche">
+        <input type="search" value={suche} onChange={e=>setSuche(e.target.value)} placeholder={filter==='aktiv'?'Baustelle suchen: Name, Kunde, Adresse …':'Im Archiv suchen: Name, Kunde, Adresse …'} aria-label="Baustellen durchsuchen" autoCapitalize="off" autoCorrect="off"/>
+        {suche&&<button className="bs-suche-x" onClick={()=>setSuche('')} aria-label="Suche löschen">✕</button>}
+      </div>
+      {suche.trim()&&<div className="text-xs text-muted" style={{margin:'-0.25rem 0 0.6rem'}}>{list.length} Treffer{filter==='abgeschlossen'?' im Archiv':' bei den aktiven Baustellen'}{trefferAnderer>0&&<> · <button className="proj-link" onClick={()=>setFilter(andererStatus)}>{trefferAnderer} {andererStatus==='abgeschlossen'?'im Archiv':'bei den aktiven'} anzeigen</button></>}</div>}
       {projektListe.map(b=>(
         <div key={b.id}>
           <ProjektKarte baustelle={b} stunden={stunden} onOpen={()=>onProjekt(b.id)}/>
           <button className="proj-karte-details" onClick={()=>openDetail(b)}>Details &amp; Verwaltung ›</button>
         </div>
       ))}
-      {list.length===0?<p className="text-muted text-sm">Keine Baustellen.</p>:normalListe.map(b=>{
+      {list.length===0?<p className="text-muted text-sm">{suche.trim()?'Keine Baustelle gefunden.':'Keine Baustellen.'}</p>:normalListe.map(b=>{
         const hours=stunden.filter(s=>s.baustelle_id===b.id&&s.freigabe_status==='freigegeben').reduce((a,s)=>a+s.dauer,0)
         return (
           <div key={b.id} className="card" onClick={()=>openDetail(b)} style={{cursor:'pointer'}}>
@@ -543,6 +552,7 @@ function BaustellenPage({baustellen,stunden,isAdmin,isBuero,onRefresh,user,allUs
           <MaterialCounterEditor baustelleId={showDetail} user={user}/>
           <BaustellenCounterOverview baustelleId={showDetail}/>
           {istProjekt(detailBs)&&<button className="btn btn-primary" style={{marginBottom:'0.5rem'}} onClick={()=>{setShowDetail(null);onProjekt(detailBs.id)}}>🏗️ Projektbereich öffnen</button>}
+          {(isAdmin||isBuero)&&detailBs.name!=='Büro'&&!istProjekt(detailBs)&&<ArbeitsnachweisButton baustelle={detailBs} stunden={stunden}/>}
           {(isAdmin||isBuero)&&detailBs.name!=='Büro'&&<a className="btn btn-secondary" style={{display:'block',textAlign:'center',textDecoration:'none',marginBottom:'0.5rem'}} href={`/projekt-export?b=${detailBs.id}`}>📄 Zeitnachweis exportieren</a>}
           {isAdmin&&!editMode&&detailBs.name!=='Büro'&&<ProjektModusAdmin baustelle={detailBs} onRefresh={onRefresh}/>}
           {!editMode&&(
