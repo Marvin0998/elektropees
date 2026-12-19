@@ -6,7 +6,7 @@ import ArbeitsnachweisButton from '../components/ArbeitsnachweisButton'
 import { filtereBaustellen } from '../lib/baustellenSuche'
 import * as PRJ from '../lib/projekt'
 import * as PRJD from '../lib/projektdaten'
-import { LABELS_B, LABELS_W, UNITS_W } from '../lib/counterLabels'
+import { LABELS_B, LABELS_W, UNITS_W, sortiereCounter } from '../lib/counterLabels'
 
 const IconHome = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
 const IconHardHat = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 18h20v2a1 1 0 01-1 1H3a1 1 0 01-1-1v-2z"/><path d="M12 2a9 9 0 019 9H3a9 9 0 019-9z"/></svg>
@@ -425,7 +425,7 @@ function BaustellenCounterOverview({baustelleId}) {
       {counterData.map((row,i)=>{
         const allLabels = row.mode==='waermepumpe'?LABELS_W:LABELS_B
         const allUnits = row.mode==='waermepumpe'?UNITS_W:{}
-        const eintraege = Object.entries(row.counts||{}).filter(([k,v])=>v>0)
+        const eintraege = sortiereCounter(Object.entries(row.counts||{}).filter(([k,v])=>v>0),row.mode)
         const customEintraege = (row.custom||[]).filter(c=>row.counts[c.id]>0)
         if(eintraege.length===0&&customEintraege.length===0) return null
         return (
