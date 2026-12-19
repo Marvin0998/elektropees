@@ -6,7 +6,7 @@ import ArbeitsnachweisButton from '../components/ArbeitsnachweisButton'
 import { filtereBaustellen } from '../lib/baustellenSuche'
 import * as PRJ from '../lib/projekt'
 import * as PRJD from '../lib/projektdaten'
-import { LABELS_B, LABELS_W, UNITS_W, sortiereCounter } from '../lib/counterLabels'
+import { LABELS_B, LABELS_W, UNITS_W, REIHENFOLGE_W, sortiereCounter } from '../lib/counterLabels'
 
 const IconHome = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
 const IconHardHat = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 18h20v2a1 1 0 01-1 1H3a1 1 0 01-1-1v-2z"/><path d="M12 2a9 9 0 019 9H3a9 9 0 019-9z"/></svg>
@@ -425,7 +425,8 @@ function BaustellenCounterOverview({baustelleId}) {
       {counterData.map((row,i)=>{
         const allLabels = row.mode==='waermepumpe'?LABELS_W:LABELS_B
         const allUnits = row.mode==='waermepumpe'?UNITS_W:{}
-        const eintraege = sortiereCounter(Object.entries(row.counts||{}).filter(([k,v])=>v>0),row.mode)
+        const eigeneIds = new Set((row.custom||[]).map(c=>c.id))
+        const eintraege = sortiereCounter(Object.entries(row.counts||{}).filter(([k,v])=>v>0&&!eigeneIds.has(k)),row.mode)
         const customEintraege = (row.custom||[]).filter(c=>row.counts[c.id]>0)
         if(eintraege.length===0&&customEintraege.length===0) return null
         return (
@@ -1818,6 +1819,7 @@ const EI = {
   ap3: <svg viewBox="0 0 40 40" fill="none" width="22" height="22"><rect x="1" y="5" width="38" height="30" rx="2" stroke="#1B52DD" strokeWidth="2"/><rect x="3" y="9" width="10" height="22" rx="1.5" stroke="#1B52DD" strokeWidth="1.5"/><circle cx="8" cy="22" r="3" stroke="#1B52DD" strokeWidth="1.2"/><rect x="6.5" y="13" width="1.5" height="3.5" rx="0.7" fill="#1B52DD"/><rect x="8.5" y="13" width="1.5" height="3.5" rx="0.7" fill="#1B52DD"/><rect x="15" y="9" width="10" height="22" rx="1.5" stroke="#1B52DD" strokeWidth="1.5"/><circle cx="20" cy="22" r="3" stroke="#1B52DD" strokeWidth="1.2"/><rect x="18.5" y="13" width="1.5" height="3.5" rx="0.7" fill="#1B52DD"/><rect x="20.5" y="13" width="1.5" height="3.5" rx="0.7" fill="#1B52DD"/><rect x="27" y="9" width="10" height="22" rx="1.5" stroke="#1B52DD" strokeWidth="1.5"/><circle cx="32" cy="22" r="3" stroke="#1B52DD" strokeWidth="1.2"/><rect x="30.5" y="13" width="1.5" height="3.5" rx="0.7" fill="#1B52DD"/><rect x="32.5" y="13" width="1.5" height="3.5" rx="0.7" fill="#1B52DD"/></svg>,
   kabel: <svg viewBox="0 0 40 40" fill="none" width="22" height="22"><rect x="4" y="4" width="32" height="32" rx="4" stroke="#1B52DD" strokeWidth="2"/><path d="M8 20 Q14 12 20 20 Q26 28 32 20" stroke="#1B52DD" strokeWidth="2" fill="none" strokeLinecap="round"/><circle cx="8" cy="20" r="2" fill="#1B52DD"/><circle cx="32" cy="20" r="2" fill="#1B52DD"/></svg>,
   kabel_nyy: <svg viewBox="0 0 40 40" fill="none" width="22" height="22"><rect x="4" y="4" width="32" height="32" rx="4" stroke="#1B52DD" strokeWidth="2"/><path d="M8 18 Q14 10 20 18 Q26 26 32 18" stroke="#1B52DD" strokeWidth="2.5" fill="none" strokeLinecap="round"/><circle cx="8" cy="18" r="2" fill="#1B52DD"/><circle cx="32" cy="18" r="2" fill="#1B52DD"/><text x="20" y="32" textAnchor="middle" fontSize="7" fill="#1B52DD" fontWeight="bold" fontFamily="sans-serif">NYY</text></svg>,
+  verteiler: <svg viewBox="0 0 40 40" fill="none" width="22" height="22"><rect x="5" y="4" width="30" height="32" rx="2" stroke="#1B52DD" strokeWidth="2"/><rect x="9" y="9" width="22" height="5" rx="1" stroke="#1B52DD" strokeWidth="1.5"/><rect x="9" y="17" width="22" height="5" rx="1" stroke="#1B52DD" strokeWidth="1.5"/><rect x="9" y="25" width="22" height="5" rx="1" stroke="#1B52DD" strokeWidth="1.5"/></svg>,
   kabel_bus: <svg viewBox="0 0 40 40" fill="none" width="22" height="22"><rect x="4" y="4" width="32" height="32" rx="4" stroke="#1B52DD" strokeWidth="2"/><path d="M8 16 L32 16" stroke="#1B52DD" strokeWidth="1.5" strokeLinecap="round"/><path d="M8 24 L32 24" stroke="#1B52DD" strokeWidth="1.5" strokeLinecap="round"/><circle cx="8" cy="16" r="2" fill="#1B52DD"/><circle cx="32" cy="16" r="2" fill="#1B52DD"/><circle cx="8" cy="24" r="2" fill="#1B52DD"/><circle cx="32" cy="24" r="2" fill="#1B52DD"/><line x1="14" y1="16" x2="14" y2="24" stroke="#1B52DD" strokeWidth="1" strokeDasharray="2,2"/><line x1="20" y1="16" x2="20" y2="24" stroke="#1B52DD" strokeWidth="1" strokeDasharray="2,2"/><line x1="26" y1="16" x2="26" y2="24" stroke="#1B52DD" strokeWidth="1" strokeDasharray="2,2"/></svg>,
 }
 
@@ -1855,7 +1857,15 @@ const MATERIALS_WAERMEPUMPE = [
   { id: 'k54nyy', label: 'Kabel 5×4 NYY mm²', icon: 'kabel_nyy', unit: 'm' },
   { id: 'k2bus', label: '2×0,75 Busleitung mm²', icon: 'kabel_bus', unit: 'm' },
   { id: 'k510', label: 'Kabel 5×10 mm²', icon: 'kabel', unit: 'm' },
-]
+  { id: 'verteiler', label: 'AP-Verteiler 4-reihig', icon: 'verteiler', unit: 'Stk' },
+  { id: 'vtuer', label: 'Tür für AP-Verteiler', icon: 'verteiler', unit: 'Stk' },
+  { id: 'fi', label: 'FI-Schalter 4-pol 40A 30mA Typ B+', icon: 'verteiler', unit: 'Stk' },
+  { id: 'phasen', label: 'Phasenschiene', icon: 'verteiler', unit: 'Stk' },
+  { id: 'ls1', label: 'LS-Schalter C16 1-polig', icon: 'verteiler', unit: 'Stk' },
+  { id: 'ls3', label: 'LS-Schalter C16 3-polig', icon: 'verteiler', unit: 'Stk' },
+  { id: 'relais', label: 'Schaltrelais', icon: 'verteiler', unit: 'Stk' },
+  { id: 'pauschal', label: 'Verdrahtung Kleinverteiler (pauschal)', icon: 'verteiler', unit: 'Stk' },
+].sort((a, b) => REIHENFOLGE_W.indexOf(a.id) - REIHENFOLGE_W.indexOf(b.id)) // gleiche Reihenfolge wie im Angebotserfassungsbogen
 
 function MaterialCounterEditor({ baustelleId, user }) {
   // Material-Counter einer Baustelle — früher eigene "Counter"-Seite, jetzt direkt
